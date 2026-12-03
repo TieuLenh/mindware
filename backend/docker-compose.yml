@@ -29,6 +29,10 @@ services:
       - PORT=4001
       - SERVER_ID=USER-01
       - SHOW_DATE=true
+      - GATEWAY_HOST=gateway
+      - GATEWAY_PORT=3000
+      # - GATEWAY_PROTOCOL=http
+      - HOST_MODE=1
     expose:
       - "4001"
     depends_on:
@@ -46,6 +50,10 @@ services:
     environment:
       - PORT=4001
       - SERVER_ID=USER-02
+      - GATEWAY_HOST=gateway
+      - GATEWAY_PORT=3000
+      # - GATEWAY_PROTOCOL=http
+      - HOST_MODE=1
     expose:
       - "4001"
     depends_on:
@@ -63,6 +71,10 @@ services:
     environment:
       - PORT=4001
       - SERVER_ID=USER-03
+      - GATEWAY_HOST=gateway
+      - GATEWAY_PORT=3000
+      # - GATEWAY_PROTOCOL=http
+      - HOST_MODE=1
     expose:
       - "4001"
     depends_on:
@@ -80,6 +92,10 @@ services:
     environment:
       - PORT=4002
       - SERVER_ID=PRODUCT-01
+      - GATEWAY_HOST=gateway
+      - GATEWAY_PORT=3000
+      # - GATEWAY_PROTOCOL=http
+      - HOST_MODE=1
     expose:
       - "4002"
     depends_on:
@@ -97,6 +113,10 @@ services:
     environment:
       - PORT=4002
       - SERVER_ID=PRODUCT-02
+      - GATEWAY_HOST=gateway
+      - GATEWAY_PORT=3000
+      # - GATEWAY_PROTOCOL=http
+      - HOST_MODE=1
     expose:
       - "4002"
     depends_on:

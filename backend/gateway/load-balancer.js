@@ -1,8 +1,11 @@
 // Round robin algorithm
 function getNextInstance(service) {
-
-    const available = service.instances.filter(
-        instance => instance.alive
+    const available = Object.entries(service.instances).filter(
+        instance => {
+            if(instance[1].alive){
+                return instance[0]
+            }
+        }
     );
 
     if (!available.length) {

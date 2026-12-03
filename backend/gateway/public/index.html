@@ -519,7 +519,8 @@
             if (!servicesObj || typeof servicesObj !== 'object') return [];
 
             return Object.entries(servicesObj).map(([key, svc], index) => {
-                const instances = Array.isArray(svc?.instances) ? svc.instances : [];
+                const list = Object.values(svc?.instances)
+                const instances = Array.isArray(list) ? list : [];
                 const aliveCount = instances.filter((inst) => Boolean(inst?.alive)).length;
                 const totalCount = instances.length;
 

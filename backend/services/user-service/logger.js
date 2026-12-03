@@ -12,39 +12,38 @@ const c = {
 };
 
 function getDateString(date = new Date(), timeZone = "Asia/Ho_Chi_Minh") {
-  // Trả về dạng YYYY-MM-DD (dùng en-CA vì chuẩn ISO YYYY-MM-DD)
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
+    // Trả về dạng YYYY-MM-DD (dùng en-CA vì chuẩn ISO YYYY-MM-DD)
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(date);
 }
 
 function getTimeString(date = new Date(), timeZone = "Asia/Ho_Chi_Minh") {
-  // Trả về dạng HH:mm:ss (24h)
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).format(date);
+    // Trả về dạng HH:mm:ss (24h)
+    return new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+    }).format(date);
 }
 
-class TerminalLog{
+class TerminalLog {
 
-    static style(content = '', stype = ''){
-        if(Array.isArray(stype)){
-            return (`${
-                stype.map(val => (
-                    c[val] ?? ''
-                )).join('')
-            }${content}${c.reset}`);
+    static style(content = '', stype = '') {
+        if (Array.isArray(stype)) {
+            return (`${stype.map(val => (
+                c[val] ?? ''
+            )).join('')
+                }${content}${c.reset}`);
         }
-        
-        if(typeof stype === 'string'){
-            switch(stype.toLocaleLowerCase()){
+
+        if (typeof stype === 'string') {
+            switch (stype.toLocaleLowerCase()) {
                 case 'importance':
                     return `${c.green}${content}${c.reset}`
                 case 'error':
@@ -59,18 +58,19 @@ class TerminalLog{
         return content
     }
 
-    static write(content, stype = 'note', showDate = false, showTime = true){
+    static write(content, stype = 'note', showDate = false, showTime = true) {
+        let hasDateOrTime = !!(showDate || showTime);
+        let hasDateAndTime = !!(showDate && showTime);
         console.log(
-            `[${
-                showDate && getDateString() || ''
-            }${
-                showDate && showTime && ' | ' || ''
-            }${
-                showTime && getTimeString() || ''
-            }]: ${TerminalLog.style(content, stype)}`)
+            `${hasDateOrTime && '[' || ''    
+            }${showDate && getDateString() || ''
+            }${hasDateAndTime && ' | ' || ''
+            }${showTime && getTimeString() || ''
+            }${hasDateOrTime && '] ' || ''
+            }${TerminalLog.style(content, stype)}`)
     }
 
-    static error(content){
+    static error(content) {
         TerminalLog.write(content, 'error')
     }
     // web
