@@ -18,18 +18,22 @@ function getIpV4(){
     return ipv4
 }
 
+// SELF CONFIG
 const hostMode = {
     0: 'localhost',
     1: os.hostname(),
     2: Object.values(getIpV4())[0],
     3: 'host.docker.internal', // for local machine registry in docker
 }
-const HOST = hostMode[process.env.HOST_MODE || 0]; 
-const PORT = process.env.PORT || 3050
-const GATEWAY_HOST = process.env.GATEWAY_HOST || 'localhost'
-const GATEWAY_PORT = process.env.GATEWAY_PORT || 3000
-const SERVER_ID = process.env.SERVER_ID || 'AUTH-0'
-
+const HOST = hostMode[process.env.HOST_MODE || 0];
+const PORT = process.env.PORT || 4001;
+const SERVER_ID = process.env.SERVER_ID || 'USER-0';
+const PROTOCOL = process.env.PROTOCOL || 'http'
+// GATEWAY_CONFIG
+const GATEWAY_HOST = process.env.GATEWAY_HOST || 'localhost'; 
+const GATEWAY_PORT = process.env.GATEWAY_PORT || 3000;
+const GATEWAY_DOMAIN = process.env.GATEWAY_DOMAIN || `${GATEWAY_HOST}:${GATEWAY_PORT}`;
+const GATEWAY_PROTOCOL = process.env.GATEWAY_PROTOCOL || 'http'
 
 const app = express()
 app.use(express.json());
@@ -211,7 +215,7 @@ async function registryInstance() {
         instanceId: SERVER_ID,
         host: HOST,
         port: PORT,
-        protocol: 'http',
+        protocol: PROTOCOL,
 
         healthCheck: "/health",
 
@@ -223,7 +227,7 @@ async function registryInstance() {
 
     //try {
     const response = await fetch(
-        `http://${GATEWAY_HOST}:${GATEWAY_PORT}/gateway/registry/`,
+        `${GATEWAY_PROTOCOL}://${GATEWAY_DOMAIN}/gateway/registry/`,
         {
             method: "POST",
             headers: {

@@ -21,17 +21,21 @@ def getIpV4():
     ipv4 = socket.gethostbyname(hostname)
     return ipv4
 
+
+# SELF CONFIG
 hostMode = {
     '0': 'localhost',
     '1': socket.gethostname(),
     '2': getIpV4()
 }
-
 HOST = hostMode[os.getenv('HOST_MODE', '0')]
 PORT = int(os.getenv("PORT", 4002))
 SERVER_ID = os.environ.get("SERVER_ID", "PRODUCT-0")
+PROTOCOL = os.getenv("PROTOCOL", "http")
+
 GATEWAY_HOST = os.getenv("GATEWAY_HOST", 'localhost')
 GATEWAY_PORT = os.getenv("GATEWAY_PORT", 3000)
+GATEWAY_DOMAIN = os.getenv("GATEWAY_DOMAIN", f'{GATEWAY_HOST}:{GATEWAY_PORT}')
 GATEWAY_PROTOCOL = os.getenv('GATEWAY_PROTOCOL', 'http')
 
 app.register_blueprint(product_routes)
@@ -72,7 +76,7 @@ def registryLoop():
         "instanceId": SERVER_ID,
         "host": HOST,
         "port": PORT,
-        "protocol": "http",
+        "protocol": PROTOCOL,
 
         "healthCheck": "/health",
 
@@ -87,7 +91,7 @@ def registryLoop():
     for attempt in range(1, limit + 1):
         try:
             response = requests.post(
-                f'{GATEWAY_PROTOCOL}://{GATEWAY_HOST}:{GATEWAY_PORT}/gateway/registry/',
+                f'{GATEWAY_PROTOCOL}://{GATEWAY_DOMAIN}/gateway/registry/',
                 json=data,
                 timeout=5
             )
