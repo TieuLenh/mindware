@@ -29,7 +29,7 @@ apiRouter.use((req, res, next) => {
     const [instanceId, instance] = getNextInstance(service);
 
     if (!instance) {
-        logger.error(`SERVICE[${JSON.stringify(service)}] is not supporting for ${req.path}!`)
+        logger.error(`SERVICE[${JSON.stringify(service)}] is not supporting for ${req.path}`)
         return res.status(503).json({
             message: 'Service unavailable',
             service: service.prefix
@@ -44,19 +44,21 @@ apiRouter.use((req, res, next) => {
 });
 
 // Regist event listener 
-// Proxy response
-// proxy.on('proxyRes', (proxyRes, req, res) => {
-//     console.log('Status:', proxyRes.statusCode);
-//     console.log('Headers:', proxyRes.headers);
 
-//     proxyRes.on('data', chunk => {
-//         console.log('Response chunk:', chunk.toString());
-//     });
+proxy.on('proxyReq', (proxyReq, req, res) => {
+    console.log('[PROXY REQUEST SENT]', {
+        method: req.method,
+        url: req.url,
+        target: proxyReq.path,
+        contentLength: req.headers['content-length'],
+        bodyParsed: req.body !== undefined
+    });
+});
 
-//     proxyRes.on('end', () => {
-//         console.log('Backend response completed');
-//     });
-// });
+proxy.on('proxyRes', (proxyRes, req, res) => {
+    console.log('[PROXY RESPONSE RECEIVED]', proxyRes.statusCode);
+});
+
 
 // Proxy Error
 proxy.on('error', (error, req, res) => {

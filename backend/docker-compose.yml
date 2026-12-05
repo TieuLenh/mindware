@@ -13,6 +13,7 @@ services:
         # condition: service_healthy
       - product-2
         # condition: service_healthy
+      - auth
     networks:
       - distributed-network
     restart: unless-stopped
@@ -21,6 +22,28 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+  auth:
+    build: ./services/auth-service
+    env_file:
+      - ./config/db.env
+    environment:
+      - PORT=3050
+      - SERVER_ID=AUTH
+      - GATEWAY_HOST=gateway
+      - GATEWAY_PORT=3000
+      # - GATEWAY_PROTOCOL=http
+      - HOST_MODE=1
+      - DB_HOST=mysql
+    expose:
+      - "3050"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - distributed-network
+      - data-network
+    restart: unless-stopped
+
   user-1:
     build: ./services/user-service
     env_file:
@@ -33,6 +56,7 @@ services:
       - GATEWAY_PORT=3000
       # - GATEWAY_PROTOCOL=http
       - HOST_MODE=1
+      - DB_HOST=mysql
     expose:
       - "4001"
     depends_on:
@@ -54,6 +78,7 @@ services:
       - GATEWAY_PORT=3000
       # - GATEWAY_PROTOCOL=http
       - HOST_MODE=1
+      - DB_HOST=mysql
     expose:
       - "4001"
     depends_on:
@@ -75,6 +100,7 @@ services:
       - GATEWAY_PORT=3000
       # - GATEWAY_PROTOCOL=http
       - HOST_MODE=1
+      - DB_HOST=mysql
     expose:
       - "4001"
     depends_on:

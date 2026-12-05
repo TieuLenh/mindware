@@ -31,57 +31,14 @@ const HOST = hostMode[process.env.HOST_MODE || 0];
 const GATEWAY_HOST = process.env.GATEWAY_HOST || 'localhost'; 
 const GATEWAY_PORT = process.env.GATEWAY_PORT || 3000; 
 const PORT = process.env.PORT || 4001;
-const SERVER_ID = process.env.SERVER_ID || 'USER-01';
+const SERVER_ID = process.env.SERVER_ID || 'USER-0';
 
-async function getUsers() {
-    const [rows] = await pool.execute("SELECT * FROM users");
+async function getUsers(id) {
+    let query = `SELECT * FROM users ${(id && `WHERE id = '${id}' AND IS_ACTIVE = 1`) || ''}`
+    logger.write(`QUERY: ${query}`, ['green'])
+    const [rows] = await pool.execute(query);
     return rows;
 }
-
-const ALLOWED_COLUMNS = {
-    email: "email",
-    fullName: "full_name",
-    full_name: "full_name",
-};
-
-async function createUser(user) {
-    const columns = [];
-    const placeholders = [];
-    const values = [];
-
-    for (const [key, val] of Object.entries(user || {})) {
-        const dbCol = ALLOWED_COLUMNS[key];
-        if (!dbCol || val === undefined) continue;
-
-        columns.push(`\`${dbCol}\``);
-        placeholders.push("?");
-        values.push(val);
-    }
-
-    if (columns.length === 0) {
-        throw new Error("Không có trường hợp lệ để thêm người dùng.");
-    }
-
-    const sql = `INSERT INTO users (${columns.join(", ")}) VALUES (${placeholders.join(", ")})`;
-    const [result] = await pool.execute(sql, values);
-
-    return {
-        id: result.insertId,
-        affectedRows: result.affectedRows,
-    };
-}
-
-
-
-// Health Check
-app.get('/health', (req, res) => {
-    const result = {
-        status: 'OK',
-        server: SERVER_ID
-    }
-    res.json(result);
-});
-
 
 // API
 app.get("/api/users", async (req, res) => {
@@ -101,13 +58,50 @@ app.get("/api/users", async (req, res) => {
     }
 });
 
+app.get("/api/users/:id", async (req, res) => {
+    try{
+        const { id } = req.params;
+        const dto = {
+            success: true,
+            message: "Get user successfully",
+            data: (await getUsers(id))[0]
+        }
+
+        logger.write(`GET /api/user/${id} -> ${JSON.stringify(dto)}`, ['green'])
+        
+        res.status(200).json(dto);
+    }
+    catch(err){
+        logger.error(`ERROR: ${err.message}`)
+        res.status(400).json({
+            success: false,
+            message: `${err.message}`
+        })
+    }
+    
+});
+
+
+// Health Check
+app.get('/health', (req, res) => {
+    const result = {
+        status: 'OK',
+        server: SERVER_ID
+    }
+    res.json(result);
+});
+
+// -------------------------------------
+// run server
+// -------------------------------------
+
 async function registryInstance() {
-   
+    
     const instance = {
         service: "users",
-        instanceId: process.env.SERVER_ID || 'USER-0',
+        instanceId: SERVER_ID,
         host: HOST,
-        port: Number(process.env.PORT || 4001),
+        port: PORT,
         protocol: 'http',
 
         healthCheck: "/health",
@@ -142,36 +136,6 @@ async function registryInstance() {
     //     console.error("Registration failed:", error.message);
     // }
 }
-
-
-
-
-// API nhận dữ liệu
-app.post('/api/data', (req, res) => {
-    res.json({
-        server: SERVER_ID,
-        received: req.body
-    });
-});
-
-app.post('/api/users', (req, res) => {
-    const body = req.body
-    console.log(body)
-
-    if (!body) {
-        res.json({ message: 'ERROR!' })
-    }
-
-    try{
-        let createState = createUser(body);
-        res.json({
-            message: 'OK'
-        });
-    }
-    catch{
-
-    }
-});
 
 function registryLoop() {
     const limit = 5

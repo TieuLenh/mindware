@@ -1,5 +1,5 @@
 const express = require('express');
-const path = require('path')
+
 const {gatewayRouter, startHealthLoop} = require('./routes/gateway.route.js')
 const {apiRouter, proxy} = require('./routes/api.route.js')
 
@@ -20,8 +20,6 @@ const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173, http
     .map((s) => s.trim())
     .filter(Boolean);
 
-
-app.use(express.json())
 
 app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -60,9 +58,38 @@ app.use('/health', (req, res) => {
     )
 })
 
-app.use('/', (req, res) => {
-    return res.sendFile(path.join(path.join(__dirname, 'public'), 'index.html'));
-})
+const path = require("path");
+const fs = require("fs");
+
+const PUBLIC_DIR = path.join(__dirname, "public");
+
+function publicMiddleware(req, res, next) {
+    // Chuyển URL thành đường dẫn file
+    let filePath = path.join(
+        PUBLIC_DIR,
+        decodeURIComponent(req.path)
+    );
+
+    // Chống Path Traversal
+    if (!filePath.startsWith(PUBLIC_DIR + path.sep) &&
+        filePath !== PUBLIC_DIR) {
+        return res.sendStatus(403);
+    }
+
+    // Nếu URL là thư mục hoặc không chỉ định file
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+        filePath = path.join(filePath, "index.html");
+    }
+
+    // Nếu file không tồn tại, mặc định trả về index.html
+    if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+        filePath = path.join(PUBLIC_DIR, "index.html");
+    }
+
+    res.sendFile(filePath);
+}
+
+app.use(publicMiddleware);
 
 // Start Gateway
 async function start() {

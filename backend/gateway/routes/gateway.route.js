@@ -2,8 +2,10 @@ const express = require("express");
 const gatewayRouter = express.Router();
 const logger = require('../logger.js')
 
-const services = require('../service-registry'); // for manual registrying
-//const services = new Map();
+const services = require('../service-registry') || {}; // for manual registrying
+
+
+gatewayRouter.use('/gateway', express.json());
 
 
 // Health Check cho tất cả instance
@@ -128,10 +130,9 @@ gatewayRouter.post('/gateway/registry', (req, res) => {
     };
 
     const isExistedInstance = (instance, services, serviceName = service) => {
-        return Object.entries(services[serviceName]?.instances).some(ins =>
-            // ins[0] === instance.id ||
+        return Object.entries(services[serviceName]?.instances).some(ins => 
             ins[1].alive && // for restarting immediately
-            ins[1].url === instance.url
+            (ins[0] === instance.id || ins[1].url === instance.url)
         ) ?? false;
     };
         
@@ -148,6 +149,7 @@ gatewayRouter.post('/gateway/registry', (req, res) => {
         logger.error(`${instanceId} is exist`)
         return res.status(400).json({
             success: false,
+            registryCode: 1,
             message: "instance is exist",
         });
     }

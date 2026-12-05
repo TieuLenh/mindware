@@ -9,7 +9,7 @@ function getNextInstance(service) {
     );
 
     if (!available.length) {
-        return null;
+        return [null, null];
     }
 
     service.currentIndex = ((service.currentIndex ?? 0) + 1) % available.length;

@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>API Tester</title>
+        <style>
+            :root {
+                --bg: #0b1020;
+                --surface: #12192f;
+                --surface-2: #18223f;
+                --border: rgba(148, 163, 184, 0.16);
+                --text: #e2e8f0;
+                --muted: #94a3b8;
+                --accent: #38bdf8;
+                --accent-2: #818cf8;
+                --ok: #22c55e;
+                --ok-bg: rgba(34, 197, 94, 0.12);
+                --bad: #ef4444;
+                --bad-bg: rgba(239, 68, 68, 0.12);
+                --warn: #f59e0b;
+                --radius: 14px;
+                --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                background:
+                    radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 35%),
+                    radial-gradient(circle at 85% 0%, rgba(129, 140, 248, 0.12), transparent 35%),
+                    var(--bg);
+                color: var(--text);
+                min-height: 100vh;
+                line-height: 1.5;
+                padding: 28px 18px 48px;
+            }
+
+            button,
+            input,
+            select {
+                font: inherit;
+            }
+
+            .container {
+                max-width: 1120px;
+                margin: 0 auto;
+            }
+
+            .header {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                background: linear-gradient(135deg, rgba(18, 25, 47, 0.95), rgba(24, 34, 63, 0.85));
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                padding: 20px 24px;
+                box-shadow: var(--shadow);
+                margin-bottom: 20px;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+            }
+
+            .brand-icon {
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                background: linear-gradient(135deg, var(--accent), var(--accent-2));
+                display: grid;
+                place-items: center;
+                font-weight: 800;
+                color: #061021;
+                font-size: 18px;
+                flex-shrink: 0;
+            }
+
+            .brand h1 {
+                font-size: 1.25rem;
+                font-weight: 700;
+                letter-spacing: -0.01em;
+            }
+
+            .brand p {
+                font-size: 0.875rem;
+                color: var(--muted);
+            }
+
+            .panel {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                padding: 18px;
+                box-shadow: var(--shadow);
+                margin-bottom: 16px;
+            }
+
+            .panel-heading {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                margin-bottom: 14px;
+            }
+
+            .panel-heading h2 {
+                font-size: 1rem;
+                font-weight: 700;
+            }
+
+            .section-hint {
+                color: var(--muted);
+                font-size: 0.78rem;
+            }
+
+            .panel-heading-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .collapse-btn {
+                padding: 6px 10px;
+                font-size: 0.78rem;
+            }
+
+            .panel-content[hidden] {
+                display: none;
+            }
+
+            .response-actions {
+                display: flex;
+                justify-content: flex-end;
+                margin: 0 0 10px;
+            }
+
+            .header-actions {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                position: relative;
+            }
+
+            .history-menu {
+                position: absolute;
+                z-index: 20;
+                top: calc(100% + 10px);
+                right: 0;
+                width: min(380px, calc(100vw - 36px));
+                max-height: min(70vh, 560px);
+                overflow: auto;
+                padding: 10px;
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                background: var(--surface);
+                box-shadow: var(--shadow);
+            }
+
+            .history-menu[hidden] {
+                display: none;
+            }
+
+            .history-group-title {
+                padding: 8px 9px 5px;
+                color: var(--muted);
+                font-size: 0.75rem;
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: .05em;
+            }
+
+            .history-item {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                width: 100%;
+                padding: 9px;
+                border: 0;
+                border-radius: 8px;
+                color: var(--text);
+                background: transparent;
+                text-align: left;
+                cursor: pointer;
+            }
+
+            .history-item:hover {
+                background: var(--surface-2);
+            }
+
+            .history-item-main {
+                min-width: 0;
+                flex: 1;
+            }
+
+            .history-item-title {
+                display: block;
+                overflow: hidden;
+                font-size: .82rem;
+                font-weight: 700;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .history-item-meta {
+                display: block;
+                color: var(--muted);
+                font-size: .72rem;
+            }
+
+            .history-empty {
+                padding: 8px 9px;
+                color: var(--muted);
+                font-size: .8rem;
+            }
+
+            .history-delete {
+                flex-shrink: 0;
+                padding: 4px 7px;
+                border: 1px solid var(--border);
+                border-radius: 7px;
+                color: var(--muted);
+                background: var(--surface-2);
+                cursor: pointer;
+            }
+
+            @media (max-width: 640px) {
+                .header-actions {
+                    width: 100%;
+                }
+
+                .header-actions>.btn {
+                    flex: 1;
+                }
+
+                .history-menu {
+                    left: 0;
+                    right: auto;
+                }
+            }
+
+            .request-form {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .request-bar {
+                display: grid;
+                grid-template-columns: 130px minmax(0, 1fr) auto;
+                gap: 10px;
+            }
+
+            input,
+            select {
+                width: 100%;
+                min-width: 0;
+                background: var(--surface-2);
+                color: var(--text);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 10px 12px;
+                font-size: 0.88rem;
+                outline: none;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            }
+
+            input:focus,
+            select:focus {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
+            }
+
+            input::placeholder {
+                color: #64748b;
+            }
+
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                border: 1px solid var(--border);
+                background: var(--surface-2);
+                color: var(--text);
+                padding: 9px 13px;
+                border-radius: 10px;
+                font-size: 0.85rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.15s ease;
+                white-space: nowrap;
+            }
+
+            .btn:hover {
+                border-color: rgba(56, 189, 248, 0.5);
+                background: rgba(56, 189, 248, 0.12);
+            }
+
+            .btn.primary {
+                background: linear-gradient(135deg, var(--accent), var(--accent-2));
+                color: #051020;
+                border: none;
+                font-weight: 800;
+                min-width: 104px;
+            }
+
+            .btn.primary:hover {
+                opacity: 0.92;
+            }
+
+            .btn:disabled {
+                opacity: 0.55;
+                cursor: not-allowed;
+            }
+
+            .btn.add {
+                margin: 8px 0 0 0;
+                color: var(--accent);
+                border-color: rgba(56, 189, 248, 0.25);
+                background: rgba(56, 189, 248, 0.08);
+            }
+
+            .btn.remove {
+                width: 40px;
+                padding: 8px;
+                color: #fca5a5;
+                border-color: rgba(239, 68, 68, 0.2);
+                background: var(--bad-bg);
+            }
+
+            .kv-list {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            /* Key ngắn, Value chiếm phần chiều rộng còn lại */
+            .kv-row {
+                display: grid;
+                grid-template-columns: minmax(130px, 230px) minmax(0, 1fr) 40px;
+                gap: 9px;
+            }
+
+            .kv-row input {
+                padding: 9px 11px;
+            }
+
+            .response-meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px 20px;
+                margin-bottom: 14px;
+            }
+
+            .meta-item {
+                color: var(--muted);
+                font-size: 0.82rem;
+            }
+
+            .meta-item strong {
+                color: var(--text);
+                margin-left: 4px;
+            }
+
+            .status-ok {
+                color: var(--ok) !important;
+            }
+
+            .status-bad {
+                color: #f87171 !important;
+            }
+
+            .status-warn {
+                color: var(--warn) !important;
+            }
+
+            .tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 10px;
+            }
+
+            .tab-btn {
+                border: 1px solid var(--border);
+                background: var(--surface-2);
+                color: var(--muted);
+                padding: 7px 12px;
+                border-radius: 9px;
+                font-size: 0.82rem;
+                cursor: pointer;
+            }
+
+            .tab-btn.active {
+                color: #fff;
+                background: rgba(56, 189, 248, 0.16);
+                border-color: var(--accent);
+            }
+
+            pre.response-view {
+                min-height: 180px;
+                max-height: 560px;
+                overflow: auto;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                background: #070b16;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 14px;
+                color: #cbd5e1;
+                font: 0.82rem/1.6 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            }
+
+            .note {
+                color: var(--muted);
+                font-size: 0.78rem;
+                margin-top: 10px;
+            }
+
+            @media (max-width: 640px) {
+                body {
+                    padding: 16px 10px 32px;
+                }
+
+                .header {
+                    padding: 16px;
+                }
+
+                .request-bar {
+                    grid-template-columns: 105px minmax(0, 1fr);
+                }
+
+                .request-bar .send-btn {
+                    grid-column: 1 / -1;
+                }
+
+                .kv-row {
+                    grid-template-columns: minmax(95px, 34%) minmax(0, 1fr) 38px;
+                    gap: 6px;
+                }
+
+                .kv-row input {
+                    padding: 9px 8px;
+                    font-size: 0.82rem;
+                }
+
+                .panel {
+                    padding: 14px;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <main class="container">
+            <header class="header">
+                <div class="brand">
+                    <div class="brand-icon">API</div>
+                    <div>
+                        <h1>API Request Tester</h1>
+                        <p>Gửi HTTP request và kiểm tra response từ Gateway hoặc từng Microservice</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button id="historyToggle" class="btn" type="button" aria-expanded="false">
+                        ▾ Đã lưu & lịch sử
+                    </button>
+                    <div id="historyMenu" class="history-menu" hidden>
+                        <div class="history-group-title">Đã lưu</div>
+                        <div id="savedRequestsList"></div>
+                        <div class="history-group-title">10 request gần nhất</div>
+                        <div id="recentRequestsList"></div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Một form duy nhất: Enter trong các input sẽ submit form -->
+            <form id="requestForm" class="request-form">
+                <section class="panel">
+                    <div class="panel-heading">
+                        <h2>Request</h2>
+                        <span class="section-hint">Chọn method và nhập endpoint</span>
+                    </div>
+
+                    <div class="request-bar">
+                        <select id="method" aria-label="HTTP method">
+                            <option>GET</option>
+                            <option>POST</option>
+                            <option>PUT</option>
+                            <option>PATCH</option>
+                            <option>DELETE</option>
+                            <option>HEAD</option>
+                            <option>OPTIONS</option>
+                        </select>
+
+                        <input id="url" type="url" placeholder="http://localhost:4000/api/auth/register" required
+                            autocomplete="url" />
+
+                        <button id="sendBtn" class="btn primary send-btn" type="submit">
+                            ▶ Send
+                        </button>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-heading">
+                        <h2>Headers</h2>
+                        <div class="panel-heading-actions">
+                            <span class="section-hint">Các cặp key - value của request</span>
+                            <button class="btn collapse-btn" type="button" data-collapse="headersContent"
+                                aria-expanded="true">⩓</button>
+                        </div>
+                    </div>
+                    <div id="headersContent" class="panel-content">
+                        <div id="headersList" class="kv-list"></div>
+                        <button class="btn add" type="button" data-add="headersList">
+                            + Thêm Header
+                        </button>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-heading">
+                        <h2>Body</h2>
+                        <div class="panel-heading-actions">
+                            <span class="section-hint">Dữ liệu sẽ được gửi dưới dạng JSON</span>
+                            <button class="btn collapse-btn" type="button" data-collapse="bodyContent"
+                                aria-expanded="true">⩓</button>
+                        </div>
+                    </div>
+                    <div id="bodyContent" class="panel-content">
+                        <div id="bodyList" class="kv-list"></div>
+                        <button class="btn add" type="button" data-add="bodyList">
+                            + Thêm Body
+                        </button>
+                        <p class="note">GET và HEAD không gửi request body. Giá trị trong form hiện được gửi dưới dạng
+                            chuỗi.</p>
+                    </div>
+                </section>
+            </form>
+
+            <section class="panel">
+                <div class="panel-heading">
+                    <h2>Response</h2>
+                    <span class="section-hint">Kết quả trả về từ server</span>
+                </div>
+
+                <div class="response-actions">
+                    <button id="saveResponseBtn" class="btn" type="button" disabled>☆ Lưu request - response</button>
+                </div>
+
+                <div class="response-meta">
+                    <div class="meta-item">Status:<strong id="responseStatus">—</strong></div>
+                    <div class="meta-item">Time:<strong id="responseTime">—</strong></div>
+                    <div class="meta-item">Size:<strong id="responseSize">—</strong></div>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab-btn active" type="button" data-tab="body">Body</button>
+                    <button class="tab-btn" type="button" data-tab="headers">Headers</button>
+                </div>
+
+                <pre id="responseOutput"
+                    class="response-view">Chưa có response. Nhập URL và nhấn Send hoặc Enter để gửi request.</pre>
+            </section>
+        </main>
+
+        <script>
+            const form = document.getElementById('requestForm');
+            const sendBtn = document.getElementById('sendBtn');
+
+            const responseStatus = document.getElementById('responseStatus');
+            const responseTime = document.getElementById('responseTime');
+            const responseSize = document.getElementById('responseSize');
+            const responseOutput = document.getElementById('responseOutput');
+
+            let responseBody = '';
+            let responseHeaders = '';
+            let activeResponseTab = 'body';
+            let currentExchange = null;
+
+            const SAVED_KEY = 'apiTester.savedExchanges';
+            const HISTORY_KEY = 'apiTester.recentExchanges';
+            const MAX_HISTORY = 10;
+
+            function readStore(key) {
+                try {
+                    const value = JSON.parse(localStorage.getItem(key) || '[]');
+                    return Array.isArray(value) ? value : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            function writeStore(key, value) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                } catch (error) {
+                    alert('Không thể lưu dữ liệu vào localStorage: ' + error.message);
+                }
+            }
+
+            function createExchange(request, response) {
+                return {
+                    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+                    createdAt: new Date().toISOString(),
+                    request,
+                    response
+                };
+            }
+
+            function addToHistory(exchange) {
+                const history = readStore(HISTORY_KEY);
+                history.unshift(exchange);
+                writeStore(HISTORY_KEY, history.slice(0, MAX_HISTORY));
+                renderExchangeMenu();
+            }
+
+            function saveCurrentExchange() {
+                if (!currentExchange) return;
+
+                const saved = readStore(SAVED_KEY);
+                // Không tạo bản trùng nếu người dùng bấm lưu nhiều lần cho cùng response.
+                if (saved.some(item => item.id === currentExchange.id)) return;
+
+                saved.unshift(currentExchange);
+                writeStore(SAVED_KEY, saved);
+                renderExchangeMenu();
+                document.getElementById('saveResponseBtn').textContent = '✓ Đã lưu';
+            }
+
+            function renderExchangeMenu() {
+                const savedContainer = document.getElementById('savedRequestsList');
+                const historyContainer = document.getElementById('recentRequestsList');
+
+                function renderList(container, items, type) {
+                    container.replaceChildren();
+
+                    if (!items.length) {
+                        const empty = document.createElement('div');
+                        empty.className = 'history-empty';
+                        empty.textContent = 'Chưa có dữ liệu.';
+                        container.appendChild(empty);
+                        return;
+                    }
+
+                    items.forEach(item => {
+                        const row = document.createElement('div');
+                        row.style.display = 'flex';
+                        row.style.alignItems = 'center';
+
+                        const openButton = document.createElement('button');
+                        openButton.type = 'button';
+                        openButton.className = 'history-item';
+                        openButton.innerHTML = '<span class="history-item-main"><span class="history-item-title"></span><span class="history-item-meta"></span></span>';
+
+                        const title = openButton.querySelector('.history-item-title');
+                        const meta = openButton.querySelector('.history-item-meta');
+                        title.textContent = `${item.request.method} ${item.request.url}`;
+                        meta.textContent = `${item.response.status} · ${new Date(item.createdAt).toLocaleString()}`;
+                        openButton.addEventListener('click', () => {
+                            restoreExchange(item);
+                            closeHistoryMenu();
+                        });
+
+                        row.appendChild(openButton);
+
+                        if (type === 'saved') {
+                            const deleteButton = document.createElement('button');
+                            deleteButton.type = 'button';
+                            deleteButton.className = 'history-delete';
+                            deleteButton.textContent = '×';
+                            deleteButton.title = 'Xóa mục đã lưu';
+                            deleteButton.setAttribute('aria-label', 'Xóa mục đã lưu');
+                            deleteButton.addEventListener('click', () => {
+                                writeStore(SAVED_KEY, readStore(SAVED_KEY).filter(entry => entry.id !== item.id));
+                                renderExchangeMenu();
+                            });
+                            row.appendChild(deleteButton);
+                        }
+
+                        container.appendChild(row);
+                    });
+                }
+
+                renderList(savedContainer, readStore(SAVED_KEY), 'saved');
+                renderList(historyContainer, readStore(HISTORY_KEY), 'history');
+            }
+
+            function restoreExchange(exchange) {
+                const { request, response } = exchange;
+
+                document.getElementById('method').value = request.method;
+                document.getElementById('url').value = request.url;
+
+                document.getElementById('headersList').replaceChildren();
+                Object.entries(request.headers || {}).forEach(([key, value]) => addRow('headersList', key, value));
+
+                document.getElementById('bodyList').replaceChildren();
+                Object.entries(request.body || {}).forEach(([key, value]) => addRow('bodyList', key, value));
+
+                responseBody = response.body;
+                responseHeaders = response.headers;
+                setStatus(response.status, response.statusClass || '');
+                responseTime.textContent = response.time;
+                responseSize.textContent = response.size;
+                activeResponseTab = 'body';
+                renderResponseTab();
+
+                currentExchange = exchange;
+                document.getElementById('saveResponseBtn').disabled = false;
+                document.getElementById('saveResponseBtn').textContent =
+                    readStore(SAVED_KEY).some(item => item.id === exchange.id) ? '✓ Đã lưu' : '☆ Lưu request - response';
+            }
+
+            function closeHistoryMenu() {
+                const menu = document.getElementById('historyMenu');
+                menu.hidden = true;
+                document.getElementById('historyToggle').setAttribute('aria-expanded', 'false');
+            }
+
+            // Tạo một hàng nhập key-value.
+            function addRow(containerId, key = '', value = '') {
+                const container = document.getElementById(containerId);
+                const row = document.createElement('div');
+                row.className = 'kv-row';
+
+                const keyInput = document.createElement('input');
+                keyInput.type = 'text';
+                keyInput.placeholder = 'Key';
+                keyInput.value = key;
+                keyInput.autocomplete = 'off';
+                keyInput.setAttribute('aria-label', 'Key');
+
+                const valueInput = document.createElement('input');
+                valueInput.type = 'text';
+                valueInput.placeholder = 'Value';
+                valueInput.value = value;
+                valueInput.autocomplete = 'off';
+                valueInput.setAttribute('aria-label', 'Value');
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn remove';
+                removeBtn.textContent = '×';
+                removeBtn.title = 'Xóa dòng';
+                removeBtn.setAttribute('aria-label', 'Xóa dòng');
+                removeBtn.addEventListener('click', () => row.remove());
+
+                row.append(keyInput, valueInput, removeBtn);
+                container.appendChild(row);
+
+                return row;
+            }
+
+            // Đọc các hàng key-value. Bỏ qua hàng chưa nhập key.
+            function readKeyValue(containerId) {
+                const result = {};
+                const rows = document.querySelectorAll(`#${containerId} .kv-row`);
+
+                rows.forEach(row => {
+                    const [keyInput, valueInput] = row.querySelectorAll('input');
+                    const key = keyInput.value.trim();
+
+                    if (key) {
+                        result[key] = valueInput.value;
+                    }
+                });
+
+                return result;
+            }
+
+            function formatResponse(text) {
+                if (!text) return '(empty response)';
+
+                try {
+                    return JSON.stringify(JSON.parse(text), null, 2);
+                } catch {
+                    return text;
+                }
+            }
+
+            function renderResponseTab() {
+                responseOutput.textContent =
+                    activeResponseTab === 'body' ? responseBody : responseHeaders;
+
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.tab === activeResponseTab);
+                });
+            }
+
+            function setStatus(text, state = '') {
+                responseStatus.textContent = text;
+                responseStatus.className = state;
+            }
+
+            // Submit event hỗ trợ cả nhấn Enter và nhấn nút Send.
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+
+                const url = document.getElementById('url').value.trim();
+                const method = document.getElementById('method').value;
+
+                if (!url) {
+                    document.getElementById('url').focus();
+                    return;
+                }
+
+                const headers = readKeyValue('headersList');
+                const bodyData = readKeyValue('bodyList');
+
+                const options = {
+                    method,
+                    headers
+                };
+
+                if (!['GET', 'HEAD'].includes(method)) {
+                    options.body = JSON.stringify(bodyData);
+                }
+
+                currentExchange = null;
+                document.getElementById('saveResponseBtn').disabled = true;
+                document.getElementById('saveResponseBtn').textContent = '☆ Lưu request - response';
+
+                sendBtn.disabled = true;
+                sendBtn.textContent = 'Đang gửi...';
+                setStatus('Loading', 'status-warn');
+                responseTime.textContent = '—';
+                responseSize.textContent = '—';
+                responseBody = 'Đang chờ response...';
+                responseHeaders = '';
+                activeResponseTab = 'body';
+                renderResponseTab();
+
+                const startTime = performance.now();
+
+                try {
+                    const response = await fetch(url, options);
+                    const text = await response.text();
+                    const elapsed = performance.now() - startTime;
+
+                    responseBody = formatResponse(text);
+                    responseHeaders = [...response.headers.entries()]
+                        .map(([key, value]) => `${key}: ${value}`)
+                        .join('\n') || '(không có response header đọc được)';
+
+                    setStatus(
+                        `${response.status} ${response.statusText}`,
+                        response.ok ? 'status-ok' : 'status-bad'
+                    );
+
+                    responseTime.textContent = `${elapsed.toFixed(2)} ms`;
+                    responseSize.textContent = `${new Blob([text]).size} bytes`;
+
+                    activeResponseTab = 'body';
+                    renderResponseTab();
+
+                    const exchange = createExchange(
+                        { method, url, headers, body: bodyData },
+                        {
+                            status: `${response.status} ${response.statusText}`,
+                            statusClass: response.ok ? 'status-ok' : 'status-bad',
+                            time: responseTime.textContent,
+                            size: responseSize.textContent,
+                            body: responseBody,
+                            headers: responseHeaders
+                        }
+                    );
+                    currentExchange = exchange;
+                    document.getElementById('saveResponseBtn').disabled = false;
+                    addToHistory(exchange);
+                } catch (error) {
+                    responseBody = [
+                        'Request failed:',
+                        error.message,
+                        '',
+                        'Có thể URL không truy cập được hoặc server chưa bật CORS.'
+                    ].join('\n');
+
+                    responseHeaders = '(không nhận được response headers)';
+                    setStatus('Network Error', 'status-bad');
+                    responseTime.textContent = `${(performance.now() - startTime).toFixed(2)} ms`;
+                    responseSize.textContent = '—';
+                    activeResponseTab = 'body';
+                    renderResponseTab();
+
+                    const exchange = createExchange(
+                        { method, url, headers, body: bodyData },
+                        {
+                            status: 'Network Error',
+                            statusClass: 'status-bad',
+                            time: responseTime.textContent,
+                            size: responseSize.textContent,
+                            body: responseBody,
+                            headers: responseHeaders
+                        }
+                    );
+                    currentExchange = exchange;
+                    document.getElementById('saveResponseBtn').disabled = false;
+                    addToHistory(exchange);
+                } finally {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = '▶ Send';
+                }
+            });
+
+            // Các nút thêm hàng không submit form.
+            document.querySelectorAll('[data-add]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const row = addRow(button.dataset.add);
+                    row.querySelector('input')?.focus();
+                });
+            });
+
+            // Chuyển tab response.
+            document.querySelectorAll('.tab-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    activeResponseTab = button.dataset.tab;
+                    renderResponseTab();
+                });
+            });
+
+            // ⩓/mở rộng nội dung của các panel Headers và Body.
+            document.querySelectorAll('[data-collapse]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const content = document.getElementById(button.dataset.collapse);
+                    const willCollapse = !content.hidden;
+                    content.hidden = willCollapse;
+                    button.textContent = willCollapse ? '⩔' : '⩓';
+                    button.setAttribute('aria-expanded', String(!willCollapse));
+                });
+            });
+
+            // Dropdown chứa các request-response đã lưu và 10 request gần nhất.
+            document.getElementById('historyToggle').addEventListener('click', () => {
+                const menu = document.getElementById('historyMenu');
+                menu.hidden = !menu.hidden;
+                document.getElementById('historyToggle').setAttribute('aria-expanded', String(!menu.hidden));
+                if (!menu.hidden) renderExchangeMenu();
+            });
+
+            document.getElementById('saveResponseBtn').addEventListener('click', saveCurrentExchange);
+
+            document.addEventListener('click', event => {
+                const menu = document.getElementById('historyMenu');
+                const toggle = document.getElementById('historyToggle');
+                if (!menu.contains(event.target) && !toggle.contains(event.target)) closeHistoryMenu();
+            });
+
+            renderExchangeMenu();
+
+            // Dữ liệu mẫu ban đầu.
+            addRow('headersList', 'Content-Type', 'application/json');
+            addRow('headersList', 'Accept', 'application/json');
+
+            addRow('bodyList', 'email', 'abc123@sample.com');
+            addRow('bodyList', 'password', '123456');
+        </script>
+    </body>
+
+</html>

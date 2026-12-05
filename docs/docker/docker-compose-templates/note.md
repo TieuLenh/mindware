@@ -1,23 +1,15 @@
 # Explaining table
-+===============+=========================================+
-|Cấu hình	    | Ý nghĩa                                 |
-+===============+=========================================+
-|build	        | Đường dẫn Dockerfile để build Image     |
-+---------------+-----------------------------------------+
-|container_name	| Đặt tên container cố định               |
-+---------------+-----------------------------------------+
-|ports	        | Mapping port giữa Host và Container     |
-+---------------+-----------------------------------------+
-|expose	        | Khai báo port phục vụ giao tiếp nội bộ  |
-+---------------+-----------------------------------------+
-|environment	| Truyền biến môi trường                  |
-+---------------+-----------------------------------------+
-|depends_on	    | Khai báo phụ thuộc khởi động            |
-+---------------+-----------------------------------------+
-|networks	    | Kết nối container vào mạng              |
-+---------------+-----------------------------------------+
-|restart	    | Chính sách tự khởi động lại             |
-+---------------+-----------------------------------------+
+
+| Cấu hình | Ý nghĩa |
+|---|---|
+| `build` | Khai báo đường dẫn context và Dockerfile để build Image |
+| `container_name` | Đặt tên container cố định |
+| `ports` | Mapping port giữa Host và Container, cho phép truy cập từ bên ngoài |
+| `expose` | Khai báo port phục vụ giao tiếp nội bộ giữa các container |
+| `environment` | Truyền các biến môi trường vào container |
+| `depends_on` | Khai báo các service phụ thuộc và thứ tự khởi tạo |
+| `networks` | Kết nối container vào một hoặc nhiều mạng |
+| `restart` | Thiết lập chính sách tự động khởi động lại container |
 
 
 
