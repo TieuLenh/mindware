@@ -32,66 +32,60 @@ function getTimeString(date = new Date(), timeZone = "Asia/Ho_Chi_Minh") {
     }).format(date);
 }
 
-class TerminalLog {
 
-    static style(content = '', stype = '') {
-        if (Array.isArray(stype)) {
-            return (`${stype.map(val => (
-                c[val] ?? ''
-            )).join('')
-                }${content}${c.reset}`);
-        }
 
-        if (typeof stype === 'string') {
-            switch (stype.toLocaleLowerCase()) {
-                case 'importance':
-                    return `${c.green}${content}${c.reset}`
-                case 'error':
-                    return `${c.red}${content}${c.reset}`
-                case 'warning':
-                    return `${c.yellow}${content}${c.reset}`
-                default:
-                    return `${c.reset}${content}`
-            }
-        }
-
-        return content
+function getStyle(style) {
+    if(typeof style === 'string') return c[style] ?? ''
+    if(Array.isArray(style)){
+        return style.map(val => getStyle(val)).join('')
     }
+    return ''
+}
 
-    static write(content, stype = 'note', showDate = false, showTime = true) {
-        let hasDateOrTime = !!(showDate || showTime);
-        let hasDateAndTime = !!(showDate && showTime);
-        console.log(
-            `${hasDateOrTime && '[' || ''    
-            }${showDate && getDateString() || ''
-            }${hasDateAndTime && ' | ' || ''
-            }${showTime && getTimeString() || ''
-            }${hasDateOrTime && '] ' || ''
-            }${TerminalLog.style(content, stype)}`)
-    }
+function write(content, styles = '', showDate = false, showTime = true) {
+    const prefix = [
+        showDate && getDateString(),
+        showTime && getTimeString()
+    ].filter(Boolean).join(' | ');
 
-    static error(content) {
-        TerminalLog.write(content, 'error')
-    }
-    // web
-    static getClientInfo(req) {
-        // Nếu Gateway nằm sau reverse proxy (Nginx, Cloudflare...) và đã cấu hình app.set('trust proxy', true)
-        // thì req.ip sẽ tự ưu tiên X-Forwarded-For; nếu không thì fallback về socket.remoteAddress
-        const rawIp = req.ip || req.socket?.remoteAddress || 'unknown';
-        const ip = rawIp.replace(/^::ffff:/, ''); // Chuẩn hóa IPv4-mapped IPv6 (::ffff:127.0.0.1 -> 127.0.0.1)
+    const timestamp = prefix ? `[${prefix}] ` : '';
+    console.log(`${timestamp}${getStyle(styles)}${content}`, c['reset'] ?? "\x1b[0m")
+}
 
-        return {
-            ip,
-            ips: req.ips, // Danh sách IP nếu có proxy chain (khi trust proxy được bật)
-            method: req.method,
-            url: req.originalUrl,
-            origin: req.headers.origin || null,
-            referer: req.headers.referer || null,
-            userAgent: req.headers['user-agent'] || 'unknown',
-            host: req.headers.host || null,
-        };
-    }
+function error(content, bonus, showDate = false, showTime = true) {
+    write(content, [bonus, 'red'], showDate, showTime)
+}
+
+function importance(content, bonus, showDate = false, showTime = true) {
+    write(content, [bonus, 'green'], showDate, showTime)
+}
+
+function warning(content, bonus, showDate = false, showTime = true) {
+    write(content, [bonus, 'yellow'], showDate, showTime)
+}
+
+function notification(content, bonus, showDate = false, showTime = true) {
+    write(content, [bonus, 'blue'], showDate, showTime)
+}
+// web
+function getClientInfo(req) {
+    // Nếu Gateway nằm sau reverse proxy (Nginx, Cloudflare...) và đã cấu hình app.set('trust proxy', true)
+    // thì req.ip sẽ tự ưu tiên X-Forwarded-For; nếu không thì fallback về socket.remoteAddress
+    const rawIp = req.ip || req.socket?.remoteAddress || 'unknown';
+    const ip = rawIp.replace(/^::ffff:/, ''); // Chuẩn hóa IPv4-mapped IPv6 (::ffff:127.0.0.1 -> 127.0.0.1)
+
+    return {
+        ip,
+        ips: req.ips, // Danh sách IP nếu có proxy chain (khi trust proxy được bật)
+        method: req.method,
+        url: req.originalUrl,
+        origin: req.headers.origin || null,
+        referer: req.headers.referer || null,
+        userAgent: req.headers['user-agent'] || 'unknown',
+        host: req.headers.host || null,
+    };
 }
 
 
-module.exports = TerminalLog
+
+module.exports = {write, error, importance, warning, notification}

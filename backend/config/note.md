@@ -1,0 +1,2 @@
+# Neccessary .env
+- db.env

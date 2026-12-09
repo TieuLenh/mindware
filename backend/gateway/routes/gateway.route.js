@@ -1,6 +1,6 @@
 const express = require("express");
 const gatewayRouter = express.Router();
-const logger = require('../logger.js')
+const logger = require('../utils/logger.js')
 
 const services = require('../service-registry') || {}; // for manual registrying
 
@@ -92,7 +92,7 @@ gatewayRouter.get('/gateway/health', (req, res) => {
     });
 });
 
-gatewayRouter.post('/gateway/registry', (req, res) => {
+gatewayRouter.post('/gateway/register', (req, res) => {
     const {
         service,
         instanceId,

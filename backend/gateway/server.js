@@ -1,18 +1,18 @@
+// IMPORT MODULES
 const express = require('express');
+const {gatewayRouter, startHealthLoop} = require('./routes/gateway.route.js');
+const {apiRouter, proxy} = require('./routes/api.route.js');
+const logger = require('./utils/logger.js');
+const authMiddleware = require('./middlewares/auth.midleware.js');
 
-const {gatewayRouter, startHealthLoop} = require('./routes/gateway.route.js')
-const {apiRouter, proxy} = require('./routes/api.route.js')
+//
+require('dotenv').config({override: false}); // lấy từ .env , chỉ bổ xung thêm biến môi trường chưa được set 
 
-
-const logger = require('./logger.js')
-
+//
 const app = express();
-
 const PORT = process.env.PORT || 3000;
 
-
 const CACHED_DATA = {}
-
 
 // Danh sách origin FE được phép gọi (hoặc đọc từ biến môi trường CORS_ORIGINS)
 const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173, http://127.0.0.1:5173, http://192.168.1.102:5173/")
@@ -45,9 +45,9 @@ app.use((req, res, next) => {
     next();
 });
 
-
-app.use(gatewayRouter)
-app.use(apiRouter)
+app.use(authMiddleware);
+app.use(gatewayRouter);
+app.use(apiRouter);
 
 
 app.use('/health', (req, res) => {

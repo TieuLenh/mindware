@@ -2,6 +2,11 @@ const express = require('express');
 const logger = require('./logger.js')
 const os = require("os");
 
+//
+require('dotenv').config({override: false}); // lấy từ .env , chỉ bổ xung thêm biến môi trường chưa được set 
+
+//
+
 const app = express();
 app.use(express.json());
 
@@ -45,9 +50,39 @@ async function getUsers(id) {
     return rows;
 }
 
-// API
-app.get("/api/users", async (req, res) => {
+
+app.use((req, res, next) => {
     try {
+        const user = req.headers['user'];
+
+        req.user = user ? JSON.parse(user) : null;
+
+        next();
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: 'Invalid user context'
+        });
+    }
+});
+
+// ----------------------------------------
+// API
+// ----------------------------------------
+const PREFIX = '/api/users'
+app.get(PREFIX, async (req, res) => {
+    try {
+        if(
+            req.user?.role?.toLocaleLowerCase() !=='admin'
+        ) {
+            logger.write(`[WARNING] ${req.user?.id || 'guess'} does not have permission to fetch GET ${PREFIX}`, 'warning')
+            return res.status(403).json(
+                {
+                    success: false,
+                    message: "You don't have permission to fetch this api"
+                }
+            )
+        }
         const users = await getUsers();
         res.status(200).json({
             serverId: SERVER_ID,
@@ -55,7 +90,7 @@ app.get("/api/users", async (req, res) => {
             timstamp: new Date().toDateString()
         });
     } catch (err) {
-        logger.error(`[${SERVER_ID}] GET /api/users failed: ${err}`);
+        logger.error(`[${SERVER_ID}] GET /api/users failed: ${err.message}`);
         res.status(500).json({
             serverId: SERVER_ID,
             message: "Failed to fetch users",
@@ -63,7 +98,7 @@ app.get("/api/users", async (req, res) => {
     }
 });
 
-app.get("/api/users/:id", async (req, res) => {
+app.get(`${PREFIX}/:id`, async (req, res) => {
     try{
         const { id } = req.params;
         const dto = {
@@ -72,7 +107,7 @@ app.get("/api/users/:id", async (req, res) => {
             data: (await getUsers(id))[0]
         }
 
-        logger.write(`GET /api/user/${id} -> ${JSON.stringify(dto)}`, ['green'])
+        logger.write(`GET ${PREFIX}/${id} -> ${JSON.stringify(dto)}`, ['green'])
         
         res.status(200).json(dto);
     }
@@ -119,7 +154,7 @@ async function registryInstance() {
 
     //try {
     const response = await fetch(
-        `${GATEWAY_PROTOCOL}://${GATEWAY_DOMAIN}/gateway/registry/`,
+        `${GATEWAY_PROTOCOL}://${GATEWAY_DOMAIN}/gateway/register`,
         {
             method: "POST",
             headers: {

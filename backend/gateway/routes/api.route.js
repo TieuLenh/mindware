@@ -1,12 +1,13 @@
+// IMPORT MODULE
 const express = require("express");
-const apiRouter = express.Router();
-const logger = require('../logger')
+const logger = require('../utils/logger')
 const services = require('../service-registry')
 const { getNextInstance } = require('../load-balancer');
-
 const httpProxy = require('http-proxy');
-const proxy = httpProxy.createProxyServer();
 
+// 
+const apiRouter = express.Router();
+const proxy = httpProxy.createProxyServer();
 
 function findService(path) {
     return Object.values(services).find(service => {
@@ -19,9 +20,11 @@ apiRouter.use((req, res, next) => {
     const isApi = req.path === '/api' || req.path.startsWith('/api/');
     if (!isApi) return next();
 
+    logger.write(`[GATEWAY] Client infor: ${JSON.stringify(req.user)}`, ['blue'])
+
     const service = findService(req.path);
     if (!service) {
-        logger.error(`API[${req.path}] is not matching with any registed service!`)
+        logger.error(`API \"${req.path}\" is not matching with any registed service!`)
         return res.status(404).json({
             message: 'Service not found'
         });
@@ -29,40 +32,56 @@ apiRouter.use((req, res, next) => {
     const [instanceId, instance] = getNextInstance(service);
 
     if (!instance) {
-        logger.error(`SERVICE[${JSON.stringify(service)}] is not supporting for ${req.path}`)
+        logger.error(`[SERVICE ERROR] Does not exist any \"${service.prefix.split('/')[2].toUpperCase()}\" instance`)
         return res.status(503).json({
             message: 'Service unavailable',
             service: service.prefix
         });
     }
-    logger.write(
-        `[GATEWAY] ${req.method} ${req.path} -> ${instance.id || instanceId}`, 'importance'
+    logger.importance(
+        `[GATEWAY] ${req.method} ${req.path} -> ${instance.id || instanceId}`
     );
     proxy.web(req, res, {
         target: instance.url
     });
 });
 
-// Regist event listener 
+// Regist event listener
 
+class UserContext{
+    constructor(authUser) {
+        if(!authUser) return;
+        const {sub, role} = authUser;
+        const allowInfor = {sub, role}
+    }
+}
+
+// Cấp tạm -------------------------------------------
 proxy.on('proxyReq', (proxyReq, req, res) => {
-    console.log('[PROXY REQUEST SENT]', {
-        method: req.method,
-        url: req.url,
-        target: proxyReq.path,
-        contentLength: req.headers['content-length'],
-        bodyParsed: req.body !== undefined
-    });
+    proxyReq.removeHeader('user');
+    if (!req.user) return;
+    proxyReq.setHeader(
+        'user',
+        JSON.stringify(req.user)
+    );
 });
 
+
 proxy.on('proxyRes', (proxyRes, req, res) => {
-    console.log('[PROXY RESPONSE RECEIVED]', proxyRes.statusCode);
+    proxyRes.on('end', () => {
+        const resInfor = {
+            statusCode: proxyRes.statusCode
+        }
+        logger.write(
+            `[PROXY] Response: ${JSON.stringify(resInfor)}`, ['blue']
+        );
+    })
 });
 
 
 // Proxy Error
 proxy.on('error', (error, req, res) => {
-    console.error('[PROXY ERROR]', error.message);
+    logger.error('[PROXY ERROR]', error.message);
 
     if (!res) {
         logger.error(`[PROXY ERROR] ${error.message}`);

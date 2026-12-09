@@ -61,7 +61,7 @@ async function registryInstance() {
 
     //try {
     const response = await fetch(
-        `http://${GATEWAY_HOST}:${GATEWAY_PORT}/gateway/registry/`,
+        `http://${GATEWAY_HOST}:${GATEWAY_PORT}/gateway/register`,
         {
             method: "POST",
             headers: {

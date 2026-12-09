@@ -1,7 +1,10 @@
 const express = require('express')
 const os = require('os')
-const {hashPassword, verifyPassword} = require('./security/hash-password.js')
-const { pool, pingDB } = require('./db.js')
+const { pool, pingDB } = require('./utils/db-connection.js')
+const router = require('./routes/auth.route.js')
+//
+require('dotenv').config({override: false}); // lấy từ .env , chỉ bổ xung thêm biến môi trường chưa được set 
+//
 
 
 function getIpV4(){
@@ -35,165 +38,11 @@ const GATEWAY_PORT = process.env.GATEWAY_PORT || 3000;
 const GATEWAY_DOMAIN = process.env.GATEWAY_DOMAIN || `${GATEWAY_HOST}:${GATEWAY_PORT}`;
 const GATEWAY_PROTOCOL = process.env.GATEWAY_PROTOCOL || 'http'
 
+// -------------------------------------
+// API
+// -------------------------------------
 const app = express()
-app.use(express.json());
-
-const ALLOWED_COLUMNS = {
-    id: "id",
-    email: "email",
-    password: "password"
-};
-
-async function encodeUserInfor(user) {
-    try{
-        user.password = await hashPassword(user.password)
-        console.log(user)
-        return user
-    }
-    catch(err){
-        console.log(err.message)
-    }
-}
-
-async function createUser(user) {
-    const columns = [];
-    const placeholders = [];
-    const values = [];
-
-    await encodeUserInfor(user)
-
-    Object.entries(user || {}).forEach( async ([key, val]) => {
-        const dbCol = ALLOWED_COLUMNS[key];
-        if (!dbCol || dbCol ==='id' || val === undefined) return;
-
-        columns.push(`\`${dbCol}\``);
-        placeholders.push("?");
-        values.push(val);
-    });
-     
-
-    try{
-        if (columns.length === 0) {
-        throw new Error("Không có trường hợp lệ để thêm người dùng.");
-        }
-
-        const sql = `INSERT INTO users (${columns.join(", ")}) VALUES (${placeholders.join(", ")})`;
-        const [result] = await pool.execute(sql, values);
-
-        return {
-            success: true,
-            id: result.insertId,
-            affectedRows: result.affectedRows,
-        };
-    }
-    catch(err){
-        return {
-            success: false,
-            message: err.message
-        }
-    }
-}
-
-app.post('/api/auth/register', async(req, res) => {
-    const body = req.body
-    
-    if (!body) {
-        res.json({ message: 'ERROR!' })
-    }
-    
-    try{
-        let createState = await createUser(body);
-        console.log(createState)
-        res.status(createState.success ? 200 : 400).json(createState)
-    }
-    catch(err){
-        console.log(err.message)
-    }
-});
-
-
-async function getUser(email) {
-    try {
-        const query = `
-            SELECT *
-            FROM users
-            WHERE email = ?
-            LIMIT 1
-        `;
-
-        const [rows] = await pool.execute(query, [email]);
-
-        console.log('QUERY RESULT:', rows);
-
-        return rows[0] || null;
-    }
-    catch (err) {
-        console.error('[GET USER ERROR]', err.message);
-        throw err;
-    }
-}
-
-async function login(user) {
-    if (!user) {
-        return {
-            success: false,
-            message: 'User information is required'
-        };
-    }
-
-    const { email, password } = user;
-
-    if (!email || !password) {
-        return {
-            success: false,
-            message: 'Email and password are required'
-        };
-    }
-
-    // Query database
-    const userInfor = await getUser(email);
-
-    if (!userInfor) {
-        return {
-            success: false,
-            message: 'User not found'
-        };
-    }
-
-    // Verify password
-    const isMatch = await verifyPassword(
-        password,
-        userInfor.password
-    );
-
-    if (!isMatch) {
-        return {
-            success: false,
-            message: 'Password is not matching'
-        };
-    }
-
-    return {
-        success: true,
-        message: 'LOGIN SUCCESSFUL'
-    };
-}
-
-app.post('/api/auth/login', async (req, res) => {
-    try {
-        const state = await login(req.body);
-
-        return res.status(state.success ? 200 : 400).json(state);
-    }
-    catch (err) {
-        console.error('[LOGIN ERROR]', err);
-
-        return res.status(500).json({
-            success: false,
-            message: 'Internal server error'
-        });
-    }
-});
+app.use(router)
 
 // Health Check
 app.get('/health', (req, res) => {
@@ -227,7 +76,7 @@ async function registryInstance() {
 
     //try {
     const response = await fetch(
-        `${GATEWAY_PROTOCOL}://${GATEWAY_DOMAIN}/gateway/registry/`,
+        `${GATEWAY_PROTOCOL}://${GATEWAY_DOMAIN}/gateway/register`,
         {
             method: "POST",
             headers: {
@@ -278,4 +127,3 @@ async function start() {
 }
 
 start()
-

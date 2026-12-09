@@ -91,7 +91,7 @@ def registryLoop():
     for attempt in range(1, limit + 1):
         try:
             response = requests.post(
-                f'{GATEWAY_PROTOCOL}://{GATEWAY_DOMAIN}/gateway/registry/',
+                f'{GATEWAY_PROTOCOL}://{GATEWAY_DOMAIN}/gateway/register',
                 json=data,
                 timeout=5
             )
